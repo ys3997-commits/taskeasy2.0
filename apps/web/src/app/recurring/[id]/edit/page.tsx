@@ -230,11 +230,6 @@ export default function EditRecurringPage() {
                 </option>
               ))}
             </Select>
-            {frequency === "thrice_monthly" ? (
-              <p className="mt-1 text-xs text-ink-500">
-                Three times a month: start day, then +10 days, then +20 days.
-              </p>
-            ) : null}
             {frequency === "semi_monthly" ? (
               <p className="mt-1 text-xs text-ink-500">
                 Twice a month: start day, then +15 days.
@@ -264,11 +259,9 @@ export default function EditRecurringPage() {
               onChange={(e) => onStartDateChange(e.target.value)}
               className={startLocked ? "cursor-not-allowed bg-ink-50 text-ink-500" : undefined}
             />
-            <p className="mt-1 text-xs text-ink-500">
-              {startLocked
-                ? "Start date cannot be changed while this task is pending or overdue."
-                : "The day work can begin."}
-            </p>
+            {startLocked ? null : (
+              <p className="mt-1 text-xs text-ink-500">The day work can begin.</p>
+            )}
           </div>
           <div>
             <Label>End date</Label>
@@ -283,19 +276,13 @@ export default function EditRecurringPage() {
                 frequency === "daily" ? "cursor-not-allowed bg-ink-50 text-ink-500" : undefined
               }
             />
-            <p className="mt-1 text-xs text-ink-500">
-              {frequency === "daily"
-                ? "Daily tasks use the same start and end date."
-                : "The deadline for this occurrence."}
-            </p>
+            {frequency === "daily" ? (
+              <p className="mt-1 text-xs text-ink-500">
+                Daily tasks use the same start and end date.
+              </p>
+            ) : null}
           </div>
         </div>
-        {frequency && frequency !== "daily" ? (
-          <p className="text-sm text-ink-500">
-            The next occurrence keeps the same number of days and moves forward by the frequency.
-            Weekly from 20/10 to 22/10 comes back from 27/10 to 29/10.
-          </p>
-        ) : null}
         <div className="flex flex-col gap-2 sm:flex-row">
           <Button type="submit" className="w-full sm:w-auto" disabled={saving || !ready}>
             {saving ? "Saving…" : "Save changes"}

@@ -7,7 +7,6 @@ import type { DashboardSummary, TaskStatusCounts } from "@rajshree/shared";
 import { AppShell } from "@/components/app-shell";
 import {
   emptyPunctuality,
-  PunctualityBar,
   PunctualityBoxes,
   PunctualityPanel,
 } from "@/components/punctuality-panel";
@@ -148,16 +147,12 @@ export default function DashboardPage() {
           labels={{ onTime: "Login within time", late: "Login delay" }}
           className="mt-4 w-full sm:w-full sm:min-w-0"
         />
-        <PunctualityBar
-          stats={summary?.login_punctuality ?? emptyPunctuality()}
-          className="mt-4"
-        />
       </section>
 
       <PunctualityPanel
         stats={summary?.punctuality}
         showCounts={false}
-        splitBar
+        showBar={false}
         className="mb-8"
       />
 

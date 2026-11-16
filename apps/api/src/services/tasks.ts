@@ -193,9 +193,11 @@ export async function listOverdueTasks() {
   const { data, error } = await admin
     .from("tasks")
     .select(
-      `id, title, deadline, lifecycle, receiver_id, delegator_id,
+      `id, title, deadline, lifecycle, receiver_id, delegator_id, recurring_schedule_id, created_at,
        delegator:profiles!tasks_delegator_id_fkey(${PROFILE_SELECT}),
-       receiver:profiles!tasks_receiver_id_fkey(${PROFILE_SELECT})`
+       receiver:profiles!tasks_receiver_id_fkey(${PROFILE_SELECT}),
+       recurring_schedules(frequency),
+       task_occurrences(occurrence_date)`
     )
     .eq("lifecycle", "active")
     .lt("deadline", now.toISOString());

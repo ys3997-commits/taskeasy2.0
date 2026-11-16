@@ -2,12 +2,29 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import type { Task } from "@rajshree/shared";
+import { FREQUENCY_LABELS, type Frequency, type Task } from "@rajshree/shared";
 import { AppShell } from "@/components/app-shell";
 import { EmptyState } from "@/components/ui";
 import { api } from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
-import { formatDateTime, fullName } from "@/lib/utils";
+import { formatDate, formatDateTime, fullName } from "@/lib/utils";
+
+function firstNested<T>(value: T | T[] | null | undefined): T | undefined {
+  if (!value) return undefined;
+  return Array.isArray(value) ? value[0] : value;
+}
+
+function startDate(task: Task) {
+  return formatDate(firstNested(task.task_occurrences)?.occurrence_date || task.created_at);
+}
+
+function frequencyLabel(task: Task) {
+  const nested = task.recurring_schedules;
+  const frequency: Frequency | undefined = Array.isArray(nested)
+    ? nested[0]?.frequency
+    : nested?.frequency;
+  return frequency ? FREQUENCY_LABELS[frequency] : "—";
+}
 
 export default function OverdueTasksPage() {
   const { user, loading: authLoading } = useAuth();
@@ -60,9 +77,17 @@ export default function OverdueTasksPage() {
                     {task.delegator ? fullName(task.delegator) : "—"}
                   </dd>
                 </div>
-                <div className="min-[400px]:col-span-2">
-                  <dt className="text-[11px] font-medium uppercase tracking-wide text-ink-500">Deadline</dt>
+                <div>
+                  <dt className="text-[11px] font-medium uppercase tracking-wide text-ink-500">Start Date</dt>
+                  <dd className="mt-0.5 break-words text-ink-800">{startDate(task)}</dd>
+                </div>
+                <div>
+                  <dt className="text-[11px] font-medium uppercase tracking-wide text-ink-500">Due Date</dt>
                   <dd className="mt-0.5 font-medium text-red-700">{formatDateTime(task.deadline)}</dd>
+                </div>
+                <div>
+                  <dt className="text-[11px] font-medium uppercase tracking-wide text-ink-500">Frequency</dt>
+                  <dd className="mt-0.5 break-words text-ink-800">{frequencyLabel(task)}</dd>
                 </div>
               </dl>
             </article>
@@ -75,7 +100,9 @@ export default function OverdueTasksPage() {
                 <th className="px-4 py-3 font-medium">Tasks</th>
                 <th className="px-4 py-3 font-medium">Receiver</th>
                 <th className="px-4 py-3 font-medium">Delegator</th>
-                <th className="px-4 py-3 font-medium">Deadline</th>
+                <th className="px-4 py-3 font-medium">Start Date</th>
+                <th className="px-4 py-3 font-medium">Due Date</th>
+                <th className="px-4 py-3 font-medium">Frequency</th>
               </tr>
             </thead>
             <tbody>
@@ -86,7 +113,9 @@ export default function OverdueTasksPage() {
                   </td>
                   <td className="px-4 py-3">{task.receiver ? fullName(task.receiver) : "—"}</td>
                   <td className="px-4 py-3">{task.delegator ? fullName(task.delegator) : "—"}</td>
+                  <td className="px-4 py-3">{startDate(task)}</td>
                   <td className="px-4 py-3 font-medium text-red-700">{formatDateTime(task.deadline)}</td>
+                  <td className="px-4 py-3">{frequencyLabel(task)}</td>
                 </tr>
               ))}
             </tbody>

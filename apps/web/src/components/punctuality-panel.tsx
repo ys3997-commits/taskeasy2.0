@@ -247,6 +247,7 @@ export function PunctualityPanel({
   showCounts = true,
   showNarrative = true,
   showBoxes = true,
+  showBar = true,
   splitBar = false,
   className,
 }: {
@@ -257,6 +258,7 @@ export function PunctualityPanel({
   showCounts?: boolean;
   showNarrative?: boolean;
   showBoxes?: boolean;
+  showBar?: boolean;
   splitBar?: boolean;
   className?: string;
 }) {
@@ -321,13 +323,13 @@ export function PunctualityPanel({
           <PunctualityBoxes stats={stats} compact={compact} showCounts={showCounts} />
         ) : null}
       </div>
-      {splitBar ? (
+      {showBar && splitBar ? (
         <PunctualityBar
           stats={stats}
           compact={compact}
           className={compact ? "mt-3" : "mt-4"}
         />
-      ) : stats.completed > 0 ? (
+      ) : showBar && stats.completed > 0 ? (
         <div
           className={cn(
             "overflow-hidden rounded-full bg-ink-100",

@@ -82,7 +82,6 @@ export default function NewTaskPage() {
   return (
     <AppShell>
       <h1 className="font-display text-3xl font-semibold text-ink-900">Create One-Time Task</h1>
-      <p className="mt-1 text-sm text-ink-500">Assign a one-time task.</p>
 
       <form onSubmit={onSubmit} className="mt-6 w-full max-w-2xl space-y-4 rounded-lg border border-ink-200 bg-white p-4 sm:p-5">
         {error ? <Alert>{error}</Alert> : null}
@@ -107,7 +106,6 @@ export default function NewTaskPage() {
             onChange={(e) => setDeadline(e.target.value)}
             required
           />
-          <p className="mt-1 text-xs text-ink-500">Today or a future date.</p>
         </div>
         <label className="flex items-center gap-2 text-sm text-ink-700">
           <input
