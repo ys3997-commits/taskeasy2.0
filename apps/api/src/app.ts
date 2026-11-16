@@ -7,6 +7,7 @@ import { clearAllNotifications } from "./lib/activity";
 import authRoutes from "./routes/auth";
 import staffRoutes from "./routes/staff";
 import taskRoutes from "./routes/tasks";
+import personalTargetRoutes from "./routes/personal-targets";
 import recurringRoutes from "./routes/recurring";
 import cronRoutes from "./routes/cron";
 import notificationRoutes from "./routes/notifications";
@@ -33,6 +34,7 @@ function createApiRouter() {
   router.use("/auth", authRoutes);
   router.use("/staff", staffRoutes);
   router.use("/tasks", taskRoutes);
+  router.use("/personal-targets", personalTargetRoutes);
   router.use("/recurring", recurringRoutes);
   router.use("/cron", cronRoutes);
   router.use("/notifications", notificationRoutes);

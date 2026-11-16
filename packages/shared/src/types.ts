@@ -183,10 +183,33 @@ export interface PunctualityStats {
   late_percent: number;
 }
 
+export type PersonalTargetStatus = "pending" | "overdue" | "completed";
+
+export interface PersonalTarget {
+  id: string;
+  user_id: string;
+  title: string;
+  deadline: string;
+  priority: boolean;
+  completed_at: string | null;
+  created_at: string;
+  updated_at: string;
+  display_status: PersonalTargetStatus;
+}
+
+/** Open personal targets. Pending includes overdue, matching the other dashboard boxes. */
+export interface PersonalTargetCounts {
+  pending: number;
+  overdue: number;
+}
+
 export interface DashboardSummary {
   received: TaskStatusCounts;
   delegated: TaskStatusCounts;
   punctuality: PunctualityStats;
+  /** First sign-in each working day. No sign-in, or a sign-in at 11:00 AM IST or later, is a delay. */
+  login_punctuality: PunctualityStats;
+  personal: PersonalTargetCounts;
 }
 
 export interface MemberDetailsSummary {

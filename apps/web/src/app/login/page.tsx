@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useAuth } from "@/lib/auth-context";
 import { ApiError } from "@/lib/api";
 import { Alert, Button, Input, Label } from "@/components/ui";
+import { offerToSavePassword } from "@/lib/save-password";
 
 export default function LoginPage() {
   const { login } = useAuth();
@@ -14,16 +15,18 @@ export default function LoginPage() {
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 
-  async function onSubmit(e: FormEvent) {
+  async function onSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     setError("");
     if (username.includes("@")) {
       setError("Sign in with your username, not an email address");
       return;
     }
+    const signedInAs = username.trim();
     setLoading(true);
     try {
-      const user = await login(username.trim(), password);
+      const user = await login(signedInAs, password);
+      await offerToSavePassword(signedInAs, password);
       router.replace(user.must_change_password ? "/change-password" : "/dashboard");
     } catch (err) {
       setError(err instanceof ApiError ? err.message : "Login failed");
@@ -43,16 +46,19 @@ export default function LoginPage() {
             Sign in to the task delegation platform
           </p>
         </div>
-        <form onSubmit={onSubmit} className="space-y-4">
+        <form method="post" autoComplete="on" onSubmit={onSubmit} className="space-y-4">
           {error ? <Alert>{error}</Alert> : null}
           <div>
             <Label htmlFor="username">Username</Label>
             <Input
               id="username"
+              name="username"
               value={username}
               onChange={(e) => setUsername(e.target.value)}
               placeholder="rahul.sharma"
               autoComplete="username"
+              autoCapitalize="none"
+              spellCheck={false}
               required
             />
           </div>
@@ -60,6 +66,7 @@ export default function LoginPage() {
             <Label htmlFor="password">Password</Label>
             <Input
               id="password"
+              name="password"
               type="password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}

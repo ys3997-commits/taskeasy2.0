@@ -1,6 +1,7 @@
 import type {
   DashboardSummary,
   MemberDetailsSummary,
+  PersonalTarget,
   Profile,
   RecurringSchedule,
   Task,
@@ -230,6 +231,26 @@ export const api = {
   dashboardSummary() {
     return request<DashboardSummary>("/tasks/dashboard/summary");
   },
+  personalTargets(status: "pending" | "overdue") {
+    return request<{ data: PersonalTarget[] }>(`/personal-targets?status=${status}`);
+  },
+  createPersonalTargets(
+    tasks: { title: string; deadline: string; priority: boolean }[]
+  ) {
+    return request<{ data: PersonalTarget[] }>("/personal-targets", {
+      method: "POST",
+      body: JSON.stringify({ tasks }),
+    });
+  },
+  updatePersonalTarget(
+    id: string,
+    body: { title?: string; deadline?: string; priority?: boolean; completed?: boolean }
+  ) {
+    return request<{ target: PersonalTarget }>(`/personal-targets/${id}`, {
+      method: "PATCH",
+      body: JSON.stringify(body),
+    });
+  },
   overdueTasks() {
     return request<{ data: Task[] }>("/tasks/overdue");
   },
@@ -302,15 +323,20 @@ export const api = {
     return request<{ task: Task }>(`/tasks/${id}/reopen`, { method: "POST" });
   },
   completedTaskCount() {
-    return request<{ completed: number; cancelled: number; pendingApproval: number }>(
-      "/tasks/completed/count"
-    );
+    return request<{
+      completed: number;
+      cancelled: number;
+      cancelledRecurring: number;
+      pendingApproval: number;
+    }>("/tasks/completed/count");
   },
   clearCompletedTasks() {
-    return request<{ deleted: number; completed: number; cancelled: number }>(
-      "/tasks/completed/clear",
-      { method: "POST" }
-    );
+    return request<{
+      deleted: number;
+      completed: number;
+      cancelled: number;
+      cancelledRecurring: number;
+    }>("/tasks/completed/clear", { method: "POST" });
   },
   listStaff() {
     return request<{ data: Profile[] }>("/staff");

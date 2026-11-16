@@ -14,6 +14,7 @@ import {
   LogOut,
   Menu,
   RefreshCw,
+  Target,
   Users,
   X,
 } from "lucide-react";
@@ -34,6 +35,7 @@ const nav: {
   { href: "/tasks/delegated", label: "Delegated Tasks", icon: CheckSquare },
   { href: "/recurring", label: "Recurring Tasks", icon: RefreshCw },
   { href: "/approvals", label: "Approvals", icon: CheckSquare },
+  { href: "/personal-targets", label: "Personal Targets", icon: Target },
   { href: "/staff", label: "Team member", icon: Users, adminOnly: true },
   {
     href: "/members-details",

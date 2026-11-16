@@ -1,12 +1,18 @@
 import {
+  addCalendarDays,
   compareDelegatedTaskOrder,
   computeDisplayStatus,
+  isLateLogin,
   istDateString,
+  istInstant,
   matchesDisplayStatusFilter,
   recurringScheduleDisplayStatus,
+  todayIst,
 } from "@rajshree/shared";
 import type { DisplayStatus, RecurringSchedule, Task } from "@rajshree/shared";
+import { isWorkingDay } from "../lib/recurrence";
 import { getAdminClient } from "../lib/supabase";
+import { personalTargetCounts } from "./personal-targets";
 import { completedCurrentOccurrenceIds } from "./recurring";
 
 const PROFILE_SELECT = "id, first_name, last_name, username";
@@ -302,6 +308,71 @@ function countedScheduleStatus(
   return recurringScheduleDisplayStatus(schedule, now);
 }
 
+function emptyPunctuality() {
+  return punctualityFromCounts(0, 0);
+}
+
+/** Working days from account creation through today. A day with no sign-in counts as late. */
+async function loginPunctualityForUser(userId: string) {
+  const admin = getAdminClient();
+  const { data: profile, error: profileError } = await admin
+    .from("profiles")
+    .select("created_at, work_days")
+    .eq("id", userId)
+    .maybeSingle();
+  if (profileError) throw profileError;
+
+  const sessions: { logged_in_at: string }[] = [];
+  const pageSize = 1000;
+  for (let page = 0; page < 20; page += 1) {
+    const { data, error } = await admin
+      .from("login_sessions")
+      .select("logged_in_at")
+      .eq("user_id", userId)
+      .order("logged_in_at", { ascending: true })
+      .range(page * pageSize, page * pageSize + pageSize - 1);
+    if (error) {
+      const missing =
+        error.code === "PGRST205" ||
+        error.code === "42P01" ||
+        error.message.includes("login_sessions");
+      if (missing) return emptyPunctuality();
+      throw error;
+    }
+    sessions.push(...(data || []));
+    if (!data || data.length < pageSize) break;
+  }
+
+  const earliest = new Map<string, number>();
+  for (const session of sessions) {
+    const at = new Date(session.logged_in_at);
+    if (Number.isNaN(at.getTime())) continue;
+    const day = istDateString(at);
+    const current = earliest.get(day);
+    if (current === undefined || at.getTime() < current) earliest.set(day, at.getTime());
+  }
+
+  const workDays = profile?.work_days === 6 ? 6 : 7;
+  const created = profile?.created_at ? new Date(profile.created_at) : null;
+  const start =
+    created && !Number.isNaN(created.getTime()) ? istDateString(created) : [...earliest.keys()].sort()[0];
+  const end = todayIst();
+  if (!start || start > end) return emptyPunctuality();
+
+  let onTime = 0;
+  let late = 0;
+  let day = start;
+  for (let guard = 0; guard < 4000 && day <= end; guard += 1) {
+    if (isWorkingDay(istInstant(day, "12:00:00"), workDays)) {
+      const at = earliest.get(day);
+      if (at === undefined || isLateLogin(new Date(at))) late += 1;
+      else onTime += 1;
+    }
+    day = addCalendarDays(day, 1);
+  }
+  return punctualityFromCounts(onTime, late);
+}
+
 function punctualityFromCounts(onTime: number, late: number) {
   const completed = onTime + late;
   const onTimePercent = completed === 0 ? 0 : Math.round((onTime / completed) * 100);
@@ -451,6 +522,8 @@ export async function dashboardSummary(userId: string, _role: string) {
   received.completed = receivedCompleted.filter(stillListed).length;
   delegated.completed = delegatedCompleted.filter(stillListed).length;
   const archive = await loadPunctualityArchive([userId]);
+  const personal = await personalTargetCounts(userId);
+  const loginPunctuality = await loginPunctualityForUser(userId);
   return {
     received,
     delegated,
@@ -458,6 +531,8 @@ export async function dashboardSummary(userId: string, _role: string) {
       punctualityFromCompleted(receivedCompleted),
       archive.get(userId)
     ),
+    login_punctuality: loginPunctuality,
+    personal,
   };
 }
 

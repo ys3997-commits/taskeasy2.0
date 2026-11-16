@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useAuth } from "@/lib/auth-context";
 import { api, ApiError } from "@/lib/api";
 import { Alert, Button, Input, Label } from "@/components/ui";
+import { offerToSavePassword } from "@/lib/save-password";
 
 export default function ChangePasswordPage() {
   const { user, loading, refreshUser } = useAuth();
@@ -20,7 +21,7 @@ export default function ChangePasswordPage() {
     if (!loading && !user) router.replace("/login");
   }, [user, loading, router]);
 
-  async function onSubmit(e: FormEvent) {
+  async function onSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     setError("");
     setSuccess("");
@@ -37,6 +38,7 @@ export default function ChangePasswordPage() {
         newPassword,
       });
       await refreshUser();
+      if (user) await offerToSavePassword(user.username, newPassword);
       setSuccess("Password updated");
       setTimeout(() => router.replace("/dashboard"), 600);
     } catch (err) {
@@ -51,6 +53,8 @@ export default function ChangePasswordPage() {
   return (
     <div className="flex min-h-screen items-center justify-center bg-ink-50 px-4">
       <form
+        method="post"
+        autoComplete="on"
         onSubmit={onSubmit}
         className="w-full max-w-md space-y-4 rounded-xl border border-ink-200 bg-white p-5 shadow-sm sm:p-8"
       >
@@ -66,12 +70,24 @@ export default function ChangePasswordPage() {
         </div>
         {error ? <Alert>{error}</Alert> : null}
         {success ? <Alert variant="success">{success}</Alert> : null}
+        <div>
+          <Label htmlFor="username">Username</Label>
+          <Input
+            id="username"
+            name="username"
+            autoComplete="username"
+            value={user.username}
+            readOnly
+          />
+        </div>
         {!user.must_change_password ? (
           <div>
             <Label htmlFor="current">Current password</Label>
             <Input
               id="current"
+              name="current-password"
               type="password"
+              autoComplete="current-password"
               value={currentPassword}
               onChange={(e) => setCurrentPassword(e.target.value)}
               required
@@ -82,7 +98,9 @@ export default function ChangePasswordPage() {
           <Label htmlFor="new">New password</Label>
           <Input
             id="new"
+            name="new-password"
             type="password"
+            autoComplete="new-password"
             value={newPassword}
             onChange={(e) => setNewPassword(e.target.value)}
             minLength={8}
@@ -93,7 +111,9 @@ export default function ChangePasswordPage() {
           <Label htmlFor="confirm">Confirm new password</Label>
           <Input
             id="confirm"
+            name="confirm-password"
             type="password"
+            autoComplete="new-password"
             value={confirm}
             onChange={(e) => setConfirm(e.target.value)}
             minLength={8}

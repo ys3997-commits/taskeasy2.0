@@ -131,6 +131,39 @@ export const updateRecurringSchema = z.object({
   occurrence_task_id: z.string().uuid().optional(),
 });
 
+export const createPersonalTargetsSchema = z.object({
+  tasks: z
+    .array(
+      z.object({
+        title: z.string().trim().min(1).max(200),
+        deadline: z.string().min(1),
+        priority: z.boolean().default(false),
+      })
+    )
+    .min(1)
+    .max(20),
+});
+
+export const updatePersonalTargetSchema = z
+  .object({
+    title: z.string().trim().min(1).max(200).optional(),
+    deadline: z.string().min(1).optional(),
+    priority: z.boolean().optional(),
+    completed: z.boolean().optional(),
+  })
+  .refine(
+    (value) =>
+      value.title !== undefined ||
+      value.deadline !== undefined ||
+      value.priority !== undefined ||
+      value.completed !== undefined,
+    { message: "Nothing to update" }
+  );
+
+export const personalTargetListQuerySchema = z.object({
+  status: z.enum(["pending", "overdue"]).default("pending"),
+});
+
 export const taskListQuerySchema = z.object({
   view: z.enum(["received", "delegated", "all", "approvals"]).optional(),
   status: z

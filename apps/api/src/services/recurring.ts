@@ -524,6 +524,63 @@ export async function syncOpenRecurringTasks(params: {
   }
 }
 
+/** Cancelled series: inactive and paused. */
+export async function countCancelledRecurringSchedules(): Promise<number> {
+  const admin = getAdminClient();
+  const { count, error } = await admin
+    .from("recurring_schedules")
+    .select("id", { count: "exact", head: true })
+    .eq("is_active", false)
+    .eq("is_paused", true);
+  if (error) throw error;
+  return count ?? 0;
+}
+
+/**
+ * Remove cancelled recurring schedules.
+ * Occurrence rows and task links are cleared first so a foreign key cannot block the delete.
+ */
+export async function deleteCancelledRecurringSchedules(): Promise<number> {
+  const admin = getAdminClient();
+  let deleted = 0;
+
+  for (let batch = 0; batch < 50; batch += 1) {
+    const { data, error } = await admin
+      .from("recurring_schedules")
+      .select("id")
+      .eq("is_active", false)
+      .eq("is_paused", true)
+      .limit(100);
+    if (error) throw error;
+    const ids = (data || []).map((row) => row.id as string);
+    if (ids.length === 0) break;
+
+    const { error: unlinkError } = await admin
+      .from("tasks")
+      .update({ recurring_schedule_id: null })
+      .in("recurring_schedule_id", ids);
+    if (unlinkError) throw unlinkError;
+
+    const { error: occurrenceError } = await admin
+      .from("task_occurrences")
+      .delete()
+      .in("recurring_schedule_id", ids);
+    if (occurrenceError) throw occurrenceError;
+
+    const { data: removed, error: deleteError } = await admin
+      .from("recurring_schedules")
+      .delete()
+      .in("id", ids)
+      .select("id");
+    if (deleteError) throw deleteError;
+    const count = removed?.length ?? 0;
+    if (count === 0) break;
+    deleted += count;
+  }
+
+  return deleted;
+}
+
 export function buildInitialNext(params: {
   frequency: ScheduleLike["frequency"];
   interval: number;

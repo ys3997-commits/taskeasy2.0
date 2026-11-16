@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   IST_TIME_ZONE,
+  isLateLogin,
   istDateString,
   type LoginSession,
   type Profile,
@@ -43,25 +44,6 @@ function formatClock(value: string): string {
 /** Date + AM/PM time in IST, e.g. 17/10/2026, 03:28 AM. */
 function formatLoginDateTime(value: string): string {
   return `${formatDate(value)}, ${formatClock(value)}`;
-}
-
-/** First sign-in at or after 11:00 AM IST counts as late. */
-const LATE_AFTER_MINUTES = 11 * 60;
-
-function clockMinutes(value: string): number {
-  const parts = new Intl.DateTimeFormat("en-US", {
-    timeZone: IST_TIME_ZONE,
-    hour: "2-digit",
-    minute: "2-digit",
-    hourCycle: "h23",
-  }).formatToParts(new Date(value));
-  const read = (type: Intl.DateTimeFormatPartTypes) =>
-    Number(parts.find((part) => part.type === type)?.value ?? 0);
-  return read("hour") * 60 + read("minute");
-}
-
-function isLateLogin(value: string): boolean {
-  return clockMinutes(value) >= LATE_AFTER_MINUTES;
 }
 
 export default function TimeTrackingPage() {
@@ -271,9 +253,7 @@ export default function TimeTrackingPage() {
                 const signedInToday =
                   row.loggedInAt !== null &&
                   istDateString(new Date(row.loggedInAt)) === today;
-                const late = signedInToday
-                  ? isLateLogin(row.loggedInAt as string)
-                  : isLateLogin(new Date().toISOString());
+                const late = !signedInToday || isLateLogin(row.loggedInAt as string);
                 return (
                   <article
                     key={row.id}
@@ -298,7 +278,7 @@ export default function TimeTrackingPage() {
                       <div>
                         <dt className="text-[11px] font-medium uppercase tracking-wide text-ink-500">After 11:00 AM</dt>
                         <dd className={late ? "mt-0.5 font-medium text-red-700" : "mt-0.5 text-ink-500"}>
-                          {late ? "Late" : signedInToday ? "On time" : "—"}
+                          {late ? "Late" : "On time"}
                         </dd>
                       </div>
                     </dl>
@@ -321,9 +301,7 @@ export default function TimeTrackingPage() {
                     const signedInToday =
                       row.loggedInAt !== null &&
                       istDateString(new Date(row.loggedInAt)) === today;
-                    const late = signedInToday
-                      ? isLateLogin(row.loggedInAt as string)
-                      : isLateLogin(new Date().toISOString());
+                    const late = !signedInToday || isLateLogin(row.loggedInAt as string);
                     return (
                       <tr
                         key={row.id}
@@ -338,7 +316,7 @@ export default function TimeTrackingPage() {
                               : "Yet to Log In"}
                         </td>
                         <td className={`px-4 py-3 ${late ? "font-medium text-red-700" : "text-ink-500"}`}>
-                          {late ? "Late" : signedInToday ? "On time" : "—"}
+                          {late ? "Late" : "On time"}
                         </td>
                       </tr>
                     );

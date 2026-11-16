@@ -2,9 +2,15 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { Plus } from "lucide-react";
 import type { DashboardSummary, TaskStatusCounts } from "@rajshree/shared";
 import { AppShell } from "@/components/app-shell";
-import { PunctualityPanel } from "@/components/punctuality-panel";
+import {
+  emptyPunctuality,
+  PunctualityBar,
+  PunctualityBoxes,
+  PunctualityPanel,
+} from "@/components/punctuality-panel";
 import { Button, Card } from "@/components/ui";
 import { api } from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
@@ -98,6 +104,20 @@ export default function DashboardPage() {
     "/tasks/delegated",
     DELEGATED_STATUS_CARDS
   ).filter((card) => card.key !== "completed");
+  const personalCards = [
+    {
+      key: "pending",
+      label: "Pending",
+      value: summary ? (summary.personal?.pending ?? 0) : "—",
+      href: "/personal-targets?status=pending",
+    },
+    {
+      key: "overdue",
+      label: "Overdue",
+      value: summary ? (summary.personal?.overdue ?? 0) : "—",
+      href: "/personal-targets?status=overdue",
+    },
+  ];
 
   return (
     <AppShell>
@@ -117,6 +137,23 @@ export default function DashboardPage() {
 
       {error ? <p className="mb-4 text-sm text-red-700">{error}</p> : null}
 
+      <section className="mb-8 rounded-xl border border-ink-200 bg-white p-5 shadow-sm">
+        <h2 className="font-display text-xl font-semibold text-ink-900">Sign-in</h2>
+        <p className="mt-1.5 text-sm text-ink-600">
+          First sign-in each day. Within time is before 11:00 AM. A sign-in at 11:00 AM or later, or a day with no sign-in, counts as a delay.
+        </p>
+        <PunctualityBoxes
+          stats={summary?.login_punctuality ?? emptyPunctuality()}
+          showCounts={false}
+          labels={{ onTime: "Login within time", late: "Login delay" }}
+          className="mt-4 w-full sm:w-full sm:min-w-0"
+        />
+        <PunctualityBar
+          stats={summary?.login_punctuality ?? emptyPunctuality()}
+          className="mt-4"
+        />
+      </section>
+
       <PunctualityPanel
         stats={summary?.punctuality}
         showCounts={false}
@@ -129,9 +166,44 @@ export default function DashboardPage() {
         <StatusGrid cards={receivedCards} />
       </section>
 
-      <section>
+      <section className="mb-8">
         <h2 className="mb-3 text-sm font-medium text-ink-700">Delegated Tasks</h2>
         <StatusGrid cards={delegatedCards} />
+      </section>
+
+      <section>
+        <h2 className="mb-3 text-sm font-medium text-ink-700">Personal Targets</h2>
+        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+          {personalCards.map((card) => {
+            const overdue = card.key === "overdue";
+            return (
+              <Link key={card.key} href={card.href} className="block h-full">
+                <Card className="h-full text-center transition hover:border-brand-500">
+                  <p className={cn("text-sm", overdue ? "text-red-700" : "text-ink-500")}>
+                    {card.label}
+                  </p>
+                  <p
+                    className={cn(
+                      "mt-2 font-display text-3xl font-semibold",
+                      overdue ? "text-red-700" : "text-ink-900"
+                    )}
+                  >
+                    {card.value}
+                  </p>
+                </Card>
+              </Link>
+            );
+          })}
+          <div className="flex h-full items-center justify-center">
+            <Link
+              href="/personal-targets/new"
+              aria-label="Create personal target"
+              className="inline-flex h-11 w-11 items-center justify-center rounded-md bg-brand-600 text-white transition hover:bg-brand-700"
+            >
+              <Plus className="h-6 w-6" aria-hidden />
+            </Link>
+          </div>
+        </div>
       </section>
     </AppShell>
   );

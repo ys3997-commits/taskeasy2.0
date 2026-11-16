@@ -145,11 +145,13 @@ export function PunctualityBoxes({
   stats,
   compact = false,
   showCounts = true,
+  labels = { onTime: "Done on time", late: "Done after deadline" },
   className,
 }: {
   stats: PunctualityStats;
   compact?: boolean;
   showCounts?: boolean;
+  labels?: { onTime: string; late: string };
   className?: string;
 }) {
   return (
@@ -167,7 +169,7 @@ export function PunctualityBoxes({
         )}
       >
         <p className="text-[11px] font-medium uppercase leading-tight tracking-wide text-brand-700 sm:text-xs">
-          Done on time
+          {labels.onTime}
         </p>
         <p
           className={cn(
@@ -190,7 +192,7 @@ export function PunctualityBoxes({
         )}
       >
         <p className="text-[11px] font-medium uppercase leading-tight tracking-wide text-red-700 sm:text-xs">
-          Done after deadline
+          {labels.late}
         </p>
         <p
           className={cn(

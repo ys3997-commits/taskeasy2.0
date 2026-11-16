@@ -114,6 +114,16 @@ export function todayIst(): string {
   return istDateString(new Date());
 }
 
+/** First sign-in at or after 11:00 AM IST counts as late. */
+export const LOGIN_LATE_AFTER_MINUTES = 11 * 60;
+
+export function isLateLogin(value: string | Date): boolean {
+  const date = typeof value === "string" ? new Date(value) : value;
+  if (Number.isNaN(date.getTime())) return false;
+  const parts = istParts(date);
+  return parts.hour * 60 + parts.minute >= LOGIN_LATE_AFTER_MINUTES;
+}
+
 export function isBeforeTodayIst(value: string | Date): boolean {
   if (typeof value === "string" && !value.trim()) return false;
   const day = istCalendarDay(value);

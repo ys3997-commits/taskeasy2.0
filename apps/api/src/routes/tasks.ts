@@ -30,7 +30,11 @@ import {
   requireRole,
 } from "../middleware/auth";
 import { logActivity, notifyUser } from "../lib/activity";
-import { scheduleNextAfterCompletion } from "../services/recurring";
+import {
+  countCancelledRecurringSchedules,
+  deleteCancelledRecurringSchedules,
+  scheduleNextAfterCompletion,
+} from "../services/recurring";
 import { scheduleDueOccurrences } from "../lib/occurrence-runner";
 import { cachedValue, invalidateCachePrefix } from "../lib/response-cache";
 import {
@@ -284,9 +288,11 @@ router.get("/completed/count", requireRole("admin"), async (_req, res) => {
     if (completedResult.error) throw completedResult.error;
     if (cancelledResult.error) throw cancelledResult.error;
     if (awaitingResult.error) throw awaitingResult.error;
+    const cancelledRecurring = await countCancelledRecurringSchedules();
     res.json({
       completed: completedResult.count ?? 0,
       cancelled: cancelledResult.count ?? 0,
+      cancelledRecurring,
       pendingApproval: awaitingResult.count ?? 0,
     });
   } catch (err) {
@@ -326,21 +332,36 @@ router.post("/completed/clear", requireRole("admin"), async (_req, res) => {
       completed += ids.length;
     }
 
+    const cancelledRecurring = await deleteCancelledRecurringSchedules();
+
     for (let batch = 0; batch < 50; batch += 1) {
       const query = excludePending(
-        admin.from("tasks").delete().eq("lifecycle", "cancelled"),
+        admin.from("tasks").select("id").eq("lifecycle", "cancelled").limit(200),
         protectedIds
       );
-      const { data, error } = await query.select("id");
+      const { data, error } = await query;
       if (error) throw error;
-      const rows = data || [];
-      if (rows.length === 0) break;
-      await removeTaskAttachments(rows.map((row) => row.id as string));
-      cancelled += rows.length;
+      const ids = (data || []).map((row) => row.id as string);
+      if (ids.length === 0) break;
+      // Occurrence rows point at recurring tasks and can block the task delete.
+      const { error: occurrenceError } = await admin
+        .from("task_occurrences")
+        .delete()
+        .in("task_id", ids);
+      if (occurrenceError) throw occurrenceError;
+      const { error: deleteError } = await admin.from("tasks").delete().in("id", ids);
+      if (deleteError) throw deleteError;
+      await removeTaskAttachments(ids);
+      cancelled += ids.length;
     }
 
     bustTaskCaches();
-    res.json({ deleted: completed + cancelled, completed, cancelled });
+    res.json({
+      deleted: completed + cancelled + cancelledRecurring,
+      completed,
+      cancelled,
+      cancelledRecurring,
+    });
   } catch (err) {
     sendError(res, err);
   }

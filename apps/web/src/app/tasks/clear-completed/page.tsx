@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Ban, CheckCircle2, Hourglass } from "lucide-react";
+import { CheckCircle2, Hourglass } from "lucide-react";
 import { AppShell } from "@/components/app-shell";
 import { Alert, Button, Card } from "@/components/ui";
 import { api, ApiError } from "@/lib/api";
@@ -20,15 +20,6 @@ const STATS = [
     card: "border-emerald-200 bg-gradient-to-b from-emerald-50 to-white",
   },
   {
-    key: "cancelled",
-    label: "Cancelled tasks",
-    hint: "Will be cleared",
-    icon: Ban,
-    value: "text-ink-800",
-    iconWrap: "bg-ink-100 text-ink-600",
-    card: "border-ink-200 bg-gradient-to-b from-ink-50 to-white",
-  },
-  {
     key: "pendingApproval",
     label: "Approval pending",
     hint: "Will stay",
@@ -44,11 +35,16 @@ export default function ClearCompletedPage() {
   const router = useRouter();
   const [completed, setCompleted] = useState<number | null>(null);
   const [cancelled, setCancelled] = useState(0);
+  const [cancelledRecurring, setCancelledRecurring] = useState(0);
   const [pendingApproval, setPendingApproval] = useState(0);
   const [error, setError] = useState("");
   const [confirming, setConfirming] = useState(false);
   const [clearing, setClearing] = useState(false);
-  const [result, setResult] = useState<{ completed: number; cancelled: number } | null>(null);
+  const [result, setResult] = useState<{
+    completed: number;
+    cancelled: number;
+    cancelledRecurring: number;
+  } | null>(null);
 
   useEffect(() => {
     if (!loading && user && user.role !== "admin") {
@@ -63,6 +59,7 @@ export default function ClearCompletedPage() {
       .then((res) => {
         setCompleted(res.completed);
         setCancelled(res.cancelled);
+        setCancelledRecurring(res.cancelledRecurring ?? 0);
         setPendingApproval(res.pendingApproval);
       })
       .catch((err) =>
@@ -73,17 +70,23 @@ export default function ClearCompletedPage() {
   if (!user || user.role !== "admin") return null;
 
   const ready = completed !== null;
-  const clearable = (completed ?? 0) + cancelled;
-  const counts = { completed: completed ?? 0, cancelled, pendingApproval };
+  const cancelledTotal = cancelled + cancelledRecurring;
+  const clearable = (completed ?? 0) + cancelledTotal;
+  const counts = { completed: completed ?? 0, cancelled: cancelledTotal, pendingApproval };
 
   async function clearCompleted() {
     setError("");
     setClearing(true);
     try {
       const res = await api.clearCompletedTasks();
-      setResult({ completed: res.completed, cancelled: res.cancelled });
+      setResult({
+        completed: res.completed,
+        cancelled: res.cancelled,
+        cancelledRecurring: res.cancelledRecurring ?? 0,
+      });
       setCompleted(0);
       setCancelled(0);
+      setCancelledRecurring(0);
       setConfirming(false);
     } catch (err) {
       setError(err instanceof ApiError ? err.message : "Failed to clear tasks");
@@ -101,12 +104,17 @@ export default function ClearCompletedPage() {
         {result ? (
           <Alert variant="success">
             Cleared {result.completed} completed and {result.cancelled} cancelled{" "}
-            {result.completed + result.cancelled === 1 ? "task" : "tasks"}. Approval pending tasks
-            were left in place.
+            {result.cancelled === 1 ? "task" : "tasks"}
+            {result.cancelledRecurring > 0
+              ? `, and ${result.cancelledRecurring} cancelled recurring ${
+                  result.cancelledRecurring === 1 ? "task" : "tasks"
+                }`
+              : ""}
+            . Approval pending tasks were left in place.
           </Alert>
         ) : null}
 
-        <div className="grid gap-4 sm:grid-cols-3">
+        <div className="grid gap-4 sm:grid-cols-2">
           {STATS.map((stat) => {
             const Icon = stat.icon;
             return (
@@ -134,15 +142,12 @@ export default function ClearCompletedPage() {
         </div>
 
         <Card className="space-y-4 p-4 sm:p-6">
-          <p className="text-sm text-ink-700">
-            Completed and cancelled tasks are removed for the whole company. A task that is
-            finished but still waiting for approval stays until the approver decides.
-          </p>
-
           {confirming ? (
             <div className="space-y-4 rounded-md border border-red-200 bg-red-50 p-4">
               <p className="text-sm text-red-900">
-                This permanently deletes {completed} completed and {cancelled} cancelled tasks.
+                This permanently deletes {completed} completed tasks, {cancelled} cancelled tasks,
+                and {cancelledRecurring} cancelled recurring{" "}
+                {cancelledRecurring === 1 ? "task" : "tasks"}.
                 {pendingApproval > 0
                   ? ` ${pendingApproval} approval pending ${pendingApproval === 1 ? "task stays" : "tasks stay"}.`
                   : " Approval pending tasks stay."}{" "}
