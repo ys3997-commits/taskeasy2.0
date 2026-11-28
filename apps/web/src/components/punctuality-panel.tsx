@@ -154,20 +154,20 @@ export function PunctualityBoxes({
   labels?: { onTime: string; late: string };
   className?: string;
 }) {
+  const boxClass = cn(
+    "flex h-full min-h-[5.5rem] flex-col items-center justify-center rounded-lg border bg-white/80 text-center",
+    compact ? "min-w-[7.5rem] px-3 py-2.5 sm:min-w-[8.5rem]" : "min-w-[8.5rem] px-4 py-3 sm:min-w-[9.5rem]"
+  );
+
   return (
     <div
       className={cn(
         "grid w-full grid-cols-2 gap-2 sm:w-auto sm:gap-3",
-        compact ? "sm:min-w-[240px]" : "sm:min-w-[280px]",
+        compact ? "sm:min-w-[280px]" : "sm:min-w-[320px]",
         className
       )}
     >
-      <div
-        className={cn(
-          "rounded-lg border border-brand-100 bg-white/80 text-center",
-          compact ? "px-3 py-2.5" : "px-4 py-3"
-        )}
-      >
+      <div className={cn(boxClass, "border-brand-100")}>
         <p className="text-[11px] font-medium uppercase leading-tight tracking-wide text-brand-700 sm:text-xs">
           {labels.onTime}
         </p>
@@ -185,12 +185,7 @@ export function PunctualityBoxes({
           </p>
         ) : null}
       </div>
-      <div
-        className={cn(
-          "rounded-lg border border-red-100 bg-white/80 text-center",
-          compact ? "px-3 py-2.5" : "px-4 py-3"
-        )}
-      >
+      <div className={cn(boxClass, "border-red-100")}>
         <p className="text-[11px] font-medium uppercase leading-tight tracking-wide text-red-700 sm:text-xs">
           {labels.late}
         </p>

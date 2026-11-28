@@ -302,7 +302,7 @@ function MembersDetailsPage() {
                       </span>
                     ) : null}
                   </div>
-                  <PunctualityBoxes stats={member.punctuality} compact />
+                  <PunctualityBoxes stats={member.punctuality} compact showCounts={false} />
                 </div>
 
                 <PunctualityBar stats={member.punctuality} className="mb-5" />

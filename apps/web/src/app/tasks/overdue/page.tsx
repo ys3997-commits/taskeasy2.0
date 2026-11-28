@@ -7,7 +7,7 @@ import { AppShell } from "@/components/app-shell";
 import { EmptyState } from "@/components/ui";
 import { api } from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
-import { formatDate, formatDateTime, fullName } from "@/lib/utils";
+import { formatDate, fullName } from "@/lib/utils";
 
 function firstNested<T>(value: T | T[] | null | undefined): T | undefined {
   if (!value) return undefined;
@@ -83,7 +83,7 @@ export default function OverdueTasksPage() {
                 </div>
                 <div>
                   <dt className="text-[11px] font-medium uppercase tracking-wide text-ink-500">Due Date</dt>
-                  <dd className="mt-0.5 font-medium text-red-700">{formatDateTime(task.deadline)}</dd>
+                  <dd className="mt-0.5 font-medium text-red-700">{formatDate(task.deadline)}</dd>
                 </div>
                 <div>
                   <dt className="text-[11px] font-medium uppercase tracking-wide text-ink-500">Frequency</dt>
@@ -114,7 +114,7 @@ export default function OverdueTasksPage() {
                   <td className="px-4 py-3">{task.receiver ? fullName(task.receiver) : "—"}</td>
                   <td className="px-4 py-3">{task.delegator ? fullName(task.delegator) : "—"}</td>
                   <td className="px-4 py-3">{startDate(task)}</td>
-                  <td className="px-4 py-3 font-medium text-red-700">{formatDateTime(task.deadline)}</td>
+                  <td className="px-4 py-3 font-medium text-red-700">{formatDate(task.deadline)}</td>
                   <td className="px-4 py-3">{frequencyLabel(task)}</td>
                 </tr>
               ))}

@@ -137,16 +137,19 @@ export default function DashboardPage() {
       {error ? <p className="mb-4 text-sm text-red-700">{error}</p> : null}
 
       <section className="mb-8 rounded-xl border border-ink-200 bg-white p-5 shadow-sm">
-        <h2 className="font-display text-xl font-semibold text-ink-900">Sign-in</h2>
-        <p className="mt-1.5 text-sm text-ink-600">
-          First sign-in each day. Within time is before 11:00 AM. A sign-in at 11:00 AM or later, or a day with no sign-in, counts as a delay.
-        </p>
-        <PunctualityBoxes
-          stats={summary?.login_punctuality ?? emptyPunctuality()}
-          showCounts={false}
-          labels={{ onTime: "Login within time", late: "Login delay" }}
-          className="mt-4 w-full sm:w-full sm:min-w-0"
-        />
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          <div className="max-w-xl">
+            <h2 className="font-display text-xl font-semibold text-ink-900">Sign-in</h2>
+            <p className="mt-1.5 text-sm leading-relaxed text-ink-600">
+              First sign-in each day. Within time is before 11:00 AM. A sign-in at 11:00 AM or later, or a day with no sign-in, counts as a delay.
+            </p>
+          </div>
+          <PunctualityBoxes
+            stats={summary?.login_punctuality ?? emptyPunctuality()}
+            showCounts={false}
+            labels={{ onTime: "Login within time", late: "Login delay" }}
+          />
+        </div>
       </section>
 
       <PunctualityPanel
