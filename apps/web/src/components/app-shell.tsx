@@ -129,8 +129,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               className="px-2.5 sm:px-3.5"
               aria-label="Log out"
               onClick={() => {
-                logout();
-                router.replace("/login");
+                void logout().finally(() => {
+                  router.replace("/login");
+                });
               }}
             >
               <LogOut size={16} className="sm:mr-1.5" />

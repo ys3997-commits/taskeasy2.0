@@ -5,11 +5,58 @@ import { AppError, sendError } from "../lib/errors";
 import { AuthedRequest, requireAuth } from "../middleware/auth";
 import { clearCachedAuthProfile, setCachedAuthProfile } from "../lib/auth-cache";
 import { config } from "../config";
-import { recordLogin } from "../lib/sessions";
+import {
+  recordLogin,
+  recordLogout,
+  resumeSession,
+  touchPresence,
+} from "../lib/sessions";
 import { createClient } from "@supabase/supabase-js";
 import type { Profile } from "@rajshree/shared";
 
 const router = Router();
+
+router.post("/logout", requireAuth, async (req: AuthedRequest, res) => {
+  try {
+    await recordLogout(req.user!.id);
+    clearCachedAuthProfile(req.accessToken);
+    res.json({ ok: true });
+  } catch (err) {
+    sendError(res, err);
+  }
+});
+
+/** Tab/window close or browser quit — record logout without clearing auth (keepalive). */
+router.post("/session-end", requireAuth, async (req: AuthedRequest, res) => {
+  try {
+    const closedAt =
+      typeof req.body?.closed_at === "string" ? req.body.closed_at.trim() : undefined;
+    await recordLogout(req.user!.id, { fromUnload: true, closedAt });
+    res.json({ ok: true });
+  } catch (err) {
+    sendError(res, err);
+  }
+});
+
+/** Page refresh / second tab still open — undo unload logout stamp. */
+router.post("/session-resume", requireAuth, async (req: AuthedRequest, res) => {
+  try {
+    await resumeSession(req.user!.id);
+    res.json({ ok: true });
+  } catch (err) {
+    sendError(res, err);
+  }
+});
+
+/** Periodic keepalive while the app is open. */
+router.post("/presence", requireAuth, async (req: AuthedRequest, res) => {
+  try {
+    await touchPresence(req.user!.id);
+    res.json({ ok: true });
+  } catch (err) {
+    sendError(res, err);
+  }
+});
 
 router.post("/login", async (req, res) => {
   try {

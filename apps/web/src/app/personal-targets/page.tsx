@@ -247,21 +247,24 @@ function PersonalTargetsInner() {
                                   : "border-t border-ink-100 bg-white text-ink-900"
                               }
                             >
-                              <td className="max-w-md px-4 py-3 font-medium">
+                              <td className="max-w-xl px-4 py-3">
                                 {editing ? (
                                   <Textarea
                                     aria-label={`Task for ${task.title}`}
-                                    rows={2}
+                                    rows={3}
                                     value={editing.title}
                                     maxLength={200}
                                     disabled={actingId === task.id}
                                     onChange={(event) =>
                                       setDraft({ ...editing, title: event.target.value })
                                     }
+                                    placeholder="Write the task as a full sentence"
                                     className="resize-none bg-white text-ink-900"
                                   />
                                 ) : (
-                                  <p className="line-clamp-2 whitespace-pre-line break-words">{task.title}</p>
+                                  <p className="whitespace-pre-line break-words leading-relaxed text-ink-900">
+                                    {task.title}
+                                  </p>
                                 )}
                               </td>
                               <td className="whitespace-nowrap px-4 py-3 font-medium">
@@ -390,15 +393,18 @@ function TargetCard({
       {editing && draft ? (
         <Textarea
           aria-label={`Task for ${task.title}`}
-          rows={2}
+          rows={3}
           value={draft.title}
           maxLength={200}
           disabled={busy}
           onChange={(event) => onDraft({ ...draft, title: event.target.value })}
+          placeholder="Write the task as a full sentence"
           className="resize-none bg-white text-ink-900"
         />
       ) : (
-        <h3 className="whitespace-pre-line break-words text-base font-medium">{task.title}</h3>
+        <h3 className="whitespace-pre-line break-words text-base font-normal leading-relaxed">
+          {task.title}
+        </h3>
       )}
       <dl className="mt-3 grid grid-cols-2 gap-3 text-sm">
         <div>

@@ -63,10 +63,15 @@ export async function requireAuth(
 ): Promise<void> {
   try {
     const header = req.headers.authorization;
-    if (!header?.startsWith("Bearer ")) {
+    const bodyToken =
+      typeof (req.body as { access_token?: unknown } | undefined)?.access_token ===
+      "string"
+        ? String((req.body as { access_token: string }).access_token).trim()
+        : "";
+    const token = header?.startsWith("Bearer ") ? header.slice(7) : bodyToken;
+    if (!token) {
       throw new AppError(401, "Missing authorization token", "unauthorized");
     }
-    const token = header.slice(7);
     const profile = await resolveAuthProfile(token);
     req.user = profile;
     req.accessToken = token;

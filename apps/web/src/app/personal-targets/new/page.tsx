@@ -109,12 +109,12 @@ export default function NewPersonalTargetPage() {
                     <Label htmlFor={`${row.key}-title`}>Task</Label>
                     <Textarea
                       id={`${row.key}-title`}
-                      rows={2}
+                      rows={3}
                       value={row.title}
                       onChange={(event) => update(row.key, { title: event.target.value })}
                       maxLength={200}
                       disabled={saving}
-                      placeholder="What needs to be done"
+                      placeholder="Write the task as a full sentence"
                       className="resize-none"
                     />
                   </div>

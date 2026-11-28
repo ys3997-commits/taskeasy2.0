@@ -153,6 +153,10 @@ export interface LoginSession {
   id: string;
   user_id: string;
   logged_in_at: string;
+  /** Last logout on the same IST calendar day as logged_in_at, when known. */
+  logged_out_at: string | null;
+  /** Last activity while the browser session was open. */
+  last_seen_at: string | null;
   user?: Pick<Profile, "id" | "first_name" | "last_name" | "username"> | null;
 }
 

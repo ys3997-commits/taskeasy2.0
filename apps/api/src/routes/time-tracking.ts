@@ -1,26 +1,15 @@
 import { Router } from "express";
-import { istDateString } from "@rajshree/shared";
 import { getAdminClient } from "../lib/supabase";
 import { AppError, sendError } from "../lib/errors";
 import { AuthedRequest, requireAuth, requirePasswordChanged } from "../middleware/auth";
 
-type SessionRow = { id: string; user_id: string; logged_in_at: string };
-
-/** Earliest sign-in for each member on each IST calendar day. */
-function firstLoginPerDay(sessions: SessionRow[]): SessionRow[] {
-  const earliest = new Map<string, SessionRow>();
-  for (const session of sessions) {
-    const key = `${session.user_id}:${istDateString(new Date(session.logged_in_at))}`;
-    const current = earliest.get(key);
-    if (
-      !current ||
-      new Date(session.logged_in_at).getTime() < new Date(current.logged_in_at).getTime()
-    ) {
-      earliest.set(key, session);
-    }
-  }
-  return [...earliest.values()].sort((a, b) => b.logged_in_at.localeCompare(a.logged_in_at));
-}
+type SessionRow = {
+  id: string;
+  user_id: string;
+  logged_in_at: string;
+  logged_out_at: string | null;
+  last_seen_at: string | null;
+};
 
 const router = Router();
 
@@ -47,7 +36,7 @@ router.get("/", async (req: AuthedRequest, res) => {
     for (let page = 0; page < 10; page += 1) {
       let query = admin
         .from("login_sessions")
-        .select("id, user_id, logged_in_at")
+        .select("id, user_id, logged_in_at, logged_out_at, last_seen_at")
         .order("logged_in_at", { ascending: true })
         .range(page * pageSize, page * pageSize + pageSize - 1);
       if (userId) query = query.eq("user_id", userId);
@@ -57,20 +46,28 @@ router.get("/", async (req: AuthedRequest, res) => {
         console.error(error);
         const missingTable =
           error.code === "PGRST205" || error.message.includes("login_sessions");
+        const missingColumn =
+          error.code === "PGRST204" ||
+          /logged_out_at|last_seen_at/i.test(error.message);
         throw new AppError(
           500,
-          missingTable
+          missingTable || missingColumn
             ? "Time tracking is not set up yet. Apply the latest database migration, then sign in again."
             : "Could not load time tracking",
-          missingTable ? "misconfigured" : "query_failed"
+          missingTable || missingColumn ? "misconfigured" : "query_failed"
         );
       }
-      sessions.push(...(data || []));
+      sessions.push(
+        ...((data || []) as SessionRow[]).map((row) => ({
+          ...row,
+          logged_out_at: row.logged_out_at ?? null,
+          last_seen_at: row.last_seen_at ?? null,
+        }))
+      );
       if (!data || data.length < pageSize) break;
     }
-    const firstLogins = firstLoginPerDay(sessions);
 
-    const ids = [...new Set(firstLogins.map((session) => session.user_id))];
+    const ids = [...new Set(sessions.map((session) => session.user_id))];
     const profilesById = new Map<
       string,
       { id: string; first_name: string; last_name: string; username: string }
@@ -88,10 +85,13 @@ router.get("/", async (req: AuthedRequest, res) => {
     }
 
     res.json({
-      data: firstLogins.map((session) => ({
-        ...session,
-        user: profilesById.get(session.user_id) ?? null,
-      })),
+      data: sessions
+        .slice()
+        .sort((a, b) => b.logged_in_at.localeCompare(a.logged_in_at))
+        .map((session) => ({
+          ...session,
+          user: profilesById.get(session.user_id) ?? null,
+        })),
     });
   } catch (err) {
     sendError(res, err);

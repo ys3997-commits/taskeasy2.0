@@ -45,12 +45,62 @@ export class ApiError extends Error {
 
 type SessionInvalidatedListener = () => void;
 let sessionInvalidatedListener: SessionInvalidatedListener | null = null;
+/** Skip unload beacon after an explicit Logout click. */
+let suppressSessionEndBeacon = false;
+/** Skip unload beacon right after sign-in (login page redirect fires pagehide). */
+let suppressSessionEndUntil = 0;
 
 /** AuthProvider registers this so auth failures clear in-memory user too. */
 export function setSessionInvalidatedListener(
   listener: SessionInvalidatedListener | null
 ) {
   sessionInvalidatedListener = listener;
+}
+
+/** Call after a successful login so redirect does not stamp Log Out = Log In. */
+export function markLoginJustHappened(graceMs = 15_000) {
+  suppressSessionEndUntil = Date.now() + graceMs;
+}
+
+/**
+ * Record logout when the tab/window closes or the browser quits.
+ * Prefers sendBeacon (most reliable on unload), then keepalive fetch.
+ */
+export function beaconSessionEnd() {
+  if (suppressSessionEndBeacon) {
+    suppressSessionEndBeacon = false;
+    return;
+  }
+  if (Date.now() < suppressSessionEndUntil) return;
+  const token = getToken();
+  if (!token) return;
+
+  const closedAt = new Date().toISOString();
+  const payload = JSON.stringify({ closed_at: closedAt, access_token: token });
+  const url = `${API_URL}/auth/session-end`;
+
+  try {
+    if (typeof navigator !== "undefined" && typeof navigator.sendBeacon === "function") {
+      const blob = new Blob([payload], { type: "application/json" });
+      if (navigator.sendBeacon(url, blob)) return;
+    }
+  } catch {
+    // Fall through to fetch keepalive.
+  }
+
+  try {
+    void fetch(url, {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${token}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ closed_at: closedAt }),
+      keepalive: true,
+    });
+  } catch {
+    // Unload beacons are best-effort.
+  }
 }
 
 function storage(): Storage | null {
@@ -217,6 +267,17 @@ export const api = {
   },
   me() {
     return request<{ user: Profile }>("/auth/me");
+  },
+  logout() {
+    suppressSessionEndBeacon = true;
+    suppressSessionEndUntil = 0;
+    return request<{ ok: boolean }>("/auth/logout", { method: "POST" });
+  },
+  sessionResume() {
+    return request<{ ok: boolean }>("/auth/session-resume", { method: "POST" });
+  },
+  presence() {
+    return request<{ ok: boolean }>("/auth/presence", { method: "POST" });
   },
   loginSessions(userId?: string) {
     const qs = userId ? `?user_id=${encodeURIComponent(userId)}` : "";
